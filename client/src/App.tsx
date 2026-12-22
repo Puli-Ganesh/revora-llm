@@ -27,6 +27,7 @@ import { NewBuildPrompt } from '@/components/new-build-prompt'
 import { usePremium } from '@/hooks/use-premium'
 import { I18nProvider, useI18n } from '@/i18n'
 import { logout } from '@/lib/api'
+import { isDemoMode } from '@/lib/demo'
 import { toast } from '@/lib/toast'
 import { ThemeProvider } from '@/theme'
 import KeysPage from '@/pages/KeysPage'
@@ -470,6 +471,11 @@ function App() {
                   flow, and a padded route stretches to nothing it can show. */}
               <AppShell>
                 <Navbar />
+                {isDemoMode() && (
+                  <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
+                    Revora-LLM portfolio preview · Read-only model catalog. No live LLM calls, API keys, or stored accounts.
+                  </div>
+                )}
                 <PageContainer>
                   <PageBoundary>
                     <Routes>

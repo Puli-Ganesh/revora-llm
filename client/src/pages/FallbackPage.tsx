@@ -19,6 +19,7 @@ import { Boxes, ChevronDown, Search, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
+import { isDemoMode } from '@/lib/demo'
 import {
   buildGroups,
   clampRankToIndex,
@@ -197,7 +198,7 @@ export default function FallbackPage() {
     [routing?.scores],
   )
   const allEntries = useMemo(() => localEntries ?? entries, [localEntries, entries])
-  const configured = useMemo(() => allEntries.filter(e => e.keyCount > 0), [allEntries])
+  const configured = useMemo(() => allEntries.filter(e => isDemoMode() || e.keyCount > 0), [allEntries])
   const unconfiguredPlatforms = useMemo(
     () => [...new Set(allEntries.filter(e => e.keyCount === 0).map(e => e.platform))],
     [allEntries],
@@ -340,7 +341,7 @@ export default function FallbackPage() {
 
       <div className="space-y-6">
         {/* First-run checklist: hides itself once the install has keys + a request */}
-        <GettingStarted />
+        {!isDemoMode() && <GettingStarted />}
 
         {/* Monthly token budget — moved to the top */}
         {tokenUsage && tokenUsage.totalBudget > 0 && <TokenUsageBar data={tokenUsage} />}
@@ -653,7 +654,7 @@ export default function FallbackPage() {
               </Button>
             </FloatingBar>
 
-            {unconfiguredPlatforms.length > 0 && (
+            {!isDemoMode() && unconfiguredPlatforms.length > 0 && (
               <p className="text-xs text-muted-foreground">{t('models.hiddenNoKeys', { platforms: unconfiguredPlatforms.join(', ') })}</p>
             )}
           </>

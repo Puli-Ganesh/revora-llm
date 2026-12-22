@@ -104,3 +104,28 @@ describe('dashboard API routing', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://gateway.example.com/api/ping', expect.any(Object))
   })
 })
+
+describe('public demo protection', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+  it('does not forward prompts, mutations or stored credentials in demo mode', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true')
+    vi.stubEnv('VITE_API_BASE_URL', 'https://unrelated.example.com')
+    const { apiFetch, apiRequestUrl, getToken } = await import('./api')
+    vi.stubGlobal('localStorage', makeStorage())
+    localStorage.setItem(TOKEN_KEY, 'production-session-never-send')
+    expect(getToken()).toBeNull()
+    expect(apiRequestUrl('/api/ping')).toBe('/api/ping')
+    expect(() => apiRequestUrl('/v1/chat/completions')).toThrow('read-only')
+    expect(() => apiRequestUrl('/api/keys/export?format=json')).toThrow('read-only')
+    const mockedFetch = vi.fn(async (_url: string, _options: RequestInit) => jsonResponse(200, { ok: true }))
+    vi.stubGlobal('fetch', mockedFetch)
+    await expect(apiFetch('/api/keys', { method: 'POST', body: '{"key":"never-send"}' })).rejects.toThrow('read-only')
+    expect(mockedFetch).not.toHaveBeenCalled()
+    await apiFetch('/api/ping', { headers: { Authorization: 'Bearer never-send' } })
+    const options = mockedFetch.mock.calls[0]?.[1] as RequestInit
+    expect(new Headers(options.headers).has('Authorization')).toBe(false)
+  })
+})

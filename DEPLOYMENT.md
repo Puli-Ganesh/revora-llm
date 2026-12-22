@@ -1,5 +1,9 @@
 # Revora-LLM deployment and build repair
 
+## Portfolio preview mode
+
+For a read-only portfolio preview on one Vercel project, see [DEMO_DEPLOYMENT.md](DEMO_DEPLOYMENT.md). The existing full backend setup below is for actual provider access and persistent data.
+
 ## What changed
 
 - Removed the Windows-only **direct** dependency `lightningcss-win32-x64-msvc`. The package is still in the lockfile as an **optional transitive** native variant, alongside Linux and other OS variants. Do not remove those optional entries by hand.

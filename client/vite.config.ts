@@ -6,8 +6,9 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname, '..'), '')
   const serverPort = env.PORT ?? process.env.PORT ?? 3001
-  const apiOrigin = (env.VITE_API_BASE_URL ?? '').trim()
-  if (!apiOrigin && process.env.VERCEL) {
+  const demo = env.VITE_DEMO_MODE === 'true'
+  const apiOrigin = demo ? '' : (env.VITE_API_BASE_URL ?? '').trim()
+  if (!demo && !apiOrigin && process.env.VERCEL) {
     console.warn('[revora] VITE_API_BASE_URL is unset. The dashboard will build, but API requests require a persistent gateway. See DEPLOYMENT.md.')
   }
   if (apiOrigin) {

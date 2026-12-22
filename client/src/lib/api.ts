@@ -1,10 +1,18 @@
+import { isDemoMode } from './demo';
+
 // Same-origin remains the default for the bundled server, desktop app and Vite proxy.
 // A separately hosted dashboard can point at the persistent HTTPS gateway.
 function configuredApiOrigin(): string {
-  return (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  return isDemoMode() ? '' : (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
 }
 
 export function apiRequestUrl(path: string): string {
+  // No prompts, uploads, export passwords or credentials should ever leave
+  // the browser in the public demo.
+  if (isDemoMode() && (path.startsWith('/v1/') || path.startsWith('/api/keys/export') ||
+      /^\/api\/backups\/[^/]+\/download/.test(path))) {
+    throw new Error('This public preview is read-only. Live inference and exports are disabled.');
+  }
   const base = configuredApiOrigin() || import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${base}${path}`;
 }
@@ -13,6 +21,7 @@ export function apiRequestUrl(path: string): string {
 // In normal Vite development the browser uses a proxy, but external tools use
 // the server port. A configured remote gateway takes precedence in either mode.
 export function apiEndpointOrigin(): string {
+  if (isDemoMode()) return window.location.origin;
   return configuredApiOrigin() || (import.meta.env.DEV
     ? `http://${window.location.hostname}:${__SERVER_PORT__}`
     : window.location.origin);
@@ -22,12 +31,15 @@ const TOKEN_KEY = 'freellmapi_dashboard_token';
 // Dashboard session token (#35). Stored in localStorage; sent as a Bearer on
 // every /api request and cleared on a 401.
 export function getToken(): string | null {
+  if (isDemoMode()) return null;
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 }
 export function setToken(token: string): void {
+  if (isDemoMode()) return;
   try { localStorage.setItem(TOKEN_KEY, token); } catch { /* ignore */ }
 }
 export function clearToken(): void {
+  if (isDemoMode()) return;
   try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
 }
 
@@ -41,8 +53,15 @@ export interface ApiError extends Error {
 }
 
 export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  if (isDemoMode() && !['GET', 'HEAD'].includes((options?.method ?? 'GET').toUpperCase())) {
+    throw new Error('This portfolio preview is read-only. Changes and live provider calls are disabled.');
+  }
   const token = getToken();
   const headers = new Headers(options?.headers);
+  if (isDemoMode()) {
+    headers.delete('Authorization');
+    headers.delete('x-api-key');
+  }
   const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData;
   if (!isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
