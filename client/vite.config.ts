@@ -6,6 +6,26 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname, '..'), '')
   const serverPort = env.PORT ?? process.env.PORT ?? 3001
+  const apiOrigin = (env.VITE_API_BASE_URL ?? '').trim()
+  if (!apiOrigin && process.env.VERCEL) {
+    console.warn('[revora] VITE_API_BASE_URL is unset. The dashboard will build, but API requests require a persistent gateway. See DEPLOYMENT.md.')
+  }
+  if (apiOrigin) {
+    let url: URL
+    try {
+      url = new URL(apiOrigin)
+    } catch {
+      throw new Error('VITE_API_BASE_URL must be a complete HTTP(S) backend origin.')
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+        url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('VITE_API_BASE_URL must contain only the HTTP(S) backend origin, without /api, /v1, credentials, query or fragment.')
+    }
+    if (process.env.VERCEL && url.protocol !== 'https:') {
+      throw new Error('VITE_API_BASE_URL must use HTTPS for a Vercel dashboard.')
+    }
+  }
+
 
   return {
     plugins: [react(), tailwindcss()],

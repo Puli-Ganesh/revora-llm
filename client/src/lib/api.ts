@@ -1,4 +1,22 @@
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Same-origin remains the default for the bundled server, desktop app and Vite proxy.
+// A separately hosted dashboard can point at the persistent HTTPS gateway.
+function configuredApiOrigin(): string {
+  return (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+}
+
+export function apiRequestUrl(path: string): string {
+  const base = configuredApiOrigin() || import.meta.env.BASE_URL.replace(/\/$/, '');
+  return `${base}${path}`;
+}
+
+// Public base origin shown in generated SDK snippets and agent configurations.
+// In normal Vite development the browser uses a proxy, but external tools use
+// the server port. A configured remote gateway takes precedence in either mode.
+export function apiEndpointOrigin(): string {
+  return configuredApiOrigin() || (import.meta.env.DEV
+    ? `http://${window.location.hostname}:${__SERVER_PORT__}`
+    : window.location.origin);
+}
 const TOKEN_KEY = 'freellmapi_dashboard_token';
 
 // Dashboard session token (#35). Stored in localStorage; sent as a Bearer on
@@ -32,7 +50,7 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(apiRequestUrl(path), {
     // `...options` first so an explicit method/body/signal applies, but headers
     // are merged last — otherwise an options.headers would clobber the
     // Content-Type and Authorization we set here.

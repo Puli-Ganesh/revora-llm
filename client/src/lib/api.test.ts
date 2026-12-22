@@ -77,3 +77,30 @@ describe('apiFetch 401 handling', () => {
     expect(events).toHaveLength(0)
   })
 })
+
+describe('dashboard API routing', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('preserves the default relative URL for bundled and development dashboards', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '')
+    const { apiRequestUrl } = await import('./api')
+    expect(apiRequestUrl('/api/ping')).toBe('/api/ping')
+  })
+
+  it('uses the configured gateway for JSON, streaming and downloads', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://gateway.example.com/')
+    const { apiRequestUrl, apiEndpointOrigin, apiFetch } = await import('./api')
+    expect(apiRequestUrl('/api/ping')).toBe('https://gateway.example.com/api/ping')
+    expect(apiRequestUrl('/v1/chat/completions')).toBe('https://gateway.example.com/v1/chat/completions')
+    expect(apiRequestUrl('/api/backups/1/download')).toBe('https://gateway.example.com/api/backups/1/download')
+    expect(apiEndpointOrigin()).toBe('https://gateway.example.com')
+    const fetchMock = vi.fn(async () => jsonResponse(200, { ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('localStorage', makeStorage())
+    await expect(apiFetch('/api/ping')).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledWith('https://gateway.example.com/api/ping', expect.any(Object))
+  })
+})
