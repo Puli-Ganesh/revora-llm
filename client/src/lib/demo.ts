@@ -1,5 +1,5 @@
-// This is a public portfolio preview, not a login or access-control bypass.
-// Both the build flag and the server's explicit demo response must be present.
+// This archive is a standalone public frontend preview. It has no backend
+// and must never become an authenticated dashboard via environment variables.
 export function isDemoMode(): boolean {
-  return import.meta.env.VITE_DEMO_MODE === 'true'
+  return true
 }

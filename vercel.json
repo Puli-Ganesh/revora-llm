@@ -5,17 +5,6 @@
   "buildCommand": "npm run check:deploy && npm run build -w client",
   "outputDirectory": "client/dist",
   "rewrites": [
-    {
-      "source": "/api/:route*",
-      "destination": "/api/demo?route=:route*"
-    },
-    {
-      "source": "/v1/:inference*",
-      "destination": "/api/demo?inference=:inference*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

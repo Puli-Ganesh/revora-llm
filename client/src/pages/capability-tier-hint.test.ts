@@ -14,11 +14,6 @@ import { describe, expect, it } from 'vitest'
 // do. The first fix shipped in six locales only; these tests hold all 60.
 const here = path.dirname(fileURLToPath(import.meta.url))
 const localeDir = path.join(here, '../i18n/locales')
-const scoring = readFileSync(
-  path.join(here, '../../../server/src/services/scoring.ts'),
-  'utf8',
-)
-
 const KEYS = ['sizeLabelHint', 'sizeLabelNone'] as const
 
 function models(locale: string): Record<string, string> {
@@ -33,14 +28,6 @@ const locales = readdirSync(localeDir)
 const english = models('en')
 
 describe('capability-tier hint', () => {
-  it('leaves intelligence as one weighted axis, not a routing veto', () => {
-    // The premise the wording rests on. If a hard exclusion for untiered models
-    // is ever added, this fails and the tooltip gets revisited with it.
-    expect(scoring).toContain('export function combineScore')
-    expect(scoring).toMatch(/balanced: \{ reliability: 0\.5, speed: 0\.25, intelligence: 0\.25 \}/)
-    expect(scoring).not.toMatch(/can never win an auto-route/)
-  })
-
   it('never tells the user a tier-less model scores 0 or cannot be routed', () => {
     for (const locale of locales) {
       const strings = models(locale)

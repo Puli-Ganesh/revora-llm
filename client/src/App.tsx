@@ -14,7 +14,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { AuthGate, ChangeCredentialsModal } from '@/components/auth-gate'
+import { ChangeCredentialsModal } from '@/components/auth-gate'
 import { CommandPalette } from '@/components/command-palette'
 import { openCommandPalette } from '@/components/command-palette-state'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -22,8 +22,6 @@ import { SettingsDialog } from '@/components/settings-dialog'
 import { UpdatesDialog } from '@/components/updates-dialog'
 import { OPEN_UPDATES_EVENT } from '@/lib/updates'
 import { Toaster } from '@/components/toaster'
-import { UpdateReminder } from '@/components/update-reminder'
-import { NewBuildPrompt } from '@/components/new-build-prompt'
 import { usePremium } from '@/hooks/use-premium'
 import { I18nProvider, useI18n } from '@/i18n'
 import { logout } from '@/lib/api'
@@ -139,7 +137,7 @@ function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2 transition-opacity hover:opacity-70">
       <span className="inline-block size-2 rounded-full bg-foreground" />
-      <span className="font-semibold tracking-tight text-sm">FreeLLMAPI</span>
+      <span className="font-semibold tracking-tight text-sm">Revora-LLM</span>
     </Link>
   )
 }
@@ -214,7 +212,7 @@ function AccountMenuItems({
       </DropdownMenuItem>
       {/* Desktop signs in with a hidden local account, so it has no credentials
           to change and no session to end. */}
-      {!isDesktopApp && (
+      {!isDesktopApp && !isDemoMode() && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onChangeEmail}>
@@ -464,7 +462,6 @@ function App() {
       <ThemeProvider>
         <I18nProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
-            <AuthGate>
               {/* Column, so a full-bleed route can claim the height the navbar
                   leaves without anyone having to know how tall the navbar is.
                   Fixed-position children (toaster, palette, reminder) are out of
@@ -473,7 +470,7 @@ function App() {
                 <Navbar />
                 {isDemoMode() && (
                   <div role="status" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-700 dark:text-amber-300">
-                    Revora-LLM portfolio preview · Read-only model catalog. No live LLM calls, API keys, or stored accounts.
+                    Revora-LLM portfolio preview · Browser-only data and sample chat. No live LLM calls, API keys, or stored accounts.
                   </div>
                 )}
                 <PageContainer>
@@ -508,10 +505,7 @@ function App() {
                 </PageContainer>
                 <Toaster />
                 <CommandPalette />
-                <UpdateReminder />
-                <NewBuildPrompt />
               </AppShell>
-            </AuthGate>
           </BrowserRouter>
         </I18nProvider>
       </ThemeProvider>

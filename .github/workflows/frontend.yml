@@ -1,0 +1,17 @@
+name: Frontend
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=optional --include=dev
+      - run: npm run check:deploy
+      - run: npm run build
+      - run: npm exec -w client -- vitest run src/lib/api.test.ts src/components/demo-preview.test.tsx

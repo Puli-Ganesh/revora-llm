@@ -3,28 +3,22 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from '@/App'
-// The checked-in snapshot is public catalog/empty-state data only.
-// @ts-ignore - generated ESM fixture has no declaration file
-import snapshot from '../../../demo/snapshot.mjs'
-
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
 
 it('shows the public demo dashboard and unconfigured catalog without authenticating', async () => {
-  vi.stubEnv('VITE_DEMO_MODE', 'true')
+  vi.stubEnv('VITE_DEMO_MODE', 'false')
+  vi.stubEnv('VITE_API_BASE_URL', 'https://old-backend.invalid')
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('matchMedia', () => ({matches:false, addEventListener(){}, removeEventListener(){},addListener(){},removeListener(){}}))
   vi.stubGlobal('ResizeObserver', class {observe(){} disconnect(){} unobserve(){}})
   vi.stubGlobal('IntersectionObserver', class {observe(){} disconnect(){} unobserve(){}})
-  vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
-    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'https://preview.invalid')
-    if (url.pathname === '/') return new Response('<html></html>', {status:200})
-    const data = snapshot[url.pathname]
-    return new Response(JSON.stringify(data ?? {error:{message:'Unknown preview route'}}), {status:data === undefined ? 404 : 200, headers:{'content-type':'application/json'}})
-  }))
-  window.history.replaceState({}, '', '/models/chat')
+  const network = vi.fn(() => { throw new Error('All network requests are disabled') })
+  vi.stubGlobal('fetch', network)
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: () => {} })
+  window.history.replaceState({}, '', '/')
   const host=document.createElement('div')
   document.body.appendChild(host)
   const root=createRoot(host)
@@ -36,6 +30,28 @@ it('shows the public demo dashboard and unconfigured catalog without authenticat
     expect(host.querySelector('table')).not.toBeNull()
     expect(host.querySelectorAll('tbody tr').length).toBeGreaterThan(0)
     expect(host.textContent).toMatch(/GPT-4o|Gemini|Llama/)
+    for (const page of ['/models/embeddings','/models/image','/models/video','/models/audio','/models/fusion','/keys','/agents','/analytics','/logs','/premium','/playground']) {
+      await act(async () => {
+        window.history.pushState({}, '', page)
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      })
+      for(let i=0;i<4;i++) await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20))})
+      expect(host.querySelector('main'), page).not.toBeNull()
+      expect(host.textContent, page).not.toContain('Something went wrong')
+      expect(host.textContent, page).not.toContain("Can't reach the server")
+    }
+    const prompt = host.querySelector('textarea')
+    expect(prompt).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(prompt, 'Hello from the local preview')
+      prompt!.dispatchEvent(new Event('input', {bubbles:true}))
+    })
+    const send = host.querySelector<HTMLButtonElement>('button[aria-label="Send"]')
+    expect(send).not.toBeNull()
+    expect(send!.disabled).toBe(false)
+    await act(async()=>send!.click())
+    expect(host.textContent).toContain('Sample response — frontend preview')
+    expect(network).not.toHaveBeenCalled()
   } finally {
     await act(async()=>root.unmount())
     host.remove()
